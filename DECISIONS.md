@@ -86,3 +86,30 @@ One entry per non-obvious choice: what, why, alternatives considered.
 
 **What:** `['auth','me']` holds `undefined` (still loading), `null` (signed out) or the user. `/auth/me` answering 401 resolves to `null`, not an error. Login and register write the returned user into the cache. Logout and session expiry clear every other cached query, since that data may belong to the previous user. A global `QueryCache`/`MutationCache` error hook treats any 401 `UNAUTHORIZED` as an expired session; a 401 `INVALID_CREDENTIALS` from the login form doesn't count. Route guards redirect to `/login` and remember where the user was headed, but only same-app paths are honoured, so there's no open redirect.
 **Alternatives:** a separate React context or store for auth (a second source of truth that has to be kept in sync with the server).
+
+## D18. Rooms: fixed feature catalogue, free-text lab equipment
+
+**What:** Features (`PROJECTOR`, `AC`, `WHITEBOARD`, …) are an enum shared by server and client. Equipment is a free-text list and is only allowed on labs: a `ROOM` with equipment is a 400 on the `equipment` field. The rule is checked against the room as it will be after an update, so turning a lab into a room requires clearing its equipment.
+**Why:** Search filters need exact, predictable feature values. Lab apparatus varies too much to enumerate, and it's displayed rather than filtered on.
+**Alternatives:** free-text features (typos break filtering). A separate equipment collection (overkill for a display list).
+
+## D19. Room names are unique per building, case-insensitively
+
+**What:** A unique index on `{ building, name }` with collation `{ locale: 'en', strength: 2 }`. The service pre-checks with the same collation, so the error lands on the `name` field as 409 `ROOM_NAME_TAKEN`. A duplicate-key error from a concurrent create is mapped to the same response.
+**Why:** "Lab 1" and "lab 1" in the same building would confuse people booking. Different buildings legitimately reuse names ("Seminar Room 101").
+
+## D20. Soft delete, with inactive rooms visible only to admins
+
+**What:** `DELETE /rooms/:id` sets `isActive=false` and is idempotent (204). `PATCH { isActive: true }` restores the room. Non-admins never see inactive rooms: they're filtered out of lists, and detail returns 404. Admins see them only when they ask for them (`includeInactive=true`); a non-admin passing that flag simply gets active rooms.
+**Why:** Bookings and audit history reference rooms, so hard deletes would orphan them.
+**Open point:** what happens to a deactivated room's future bookings is decided together with bookings.
+
+## D21. Pagination helper and list query conventions
+
+**What:** Every list takes `page` (≥1) and `limit` (1–100, default 20) and returns `{ items, meta: { page, limit, total, totalPages } }`. The page and the count run in parallel, and `_id` is appended to every sort so pages never overlap or skip documents. List parameters accept both `?features=A,B` and repeated keys; the client sends repeated keys. Name search escapes regex metacharacters, so user input is matched literally.
+**Trade-off:** skip/limit gets slower on very deep pages. That's fine at campus scale; cursor pagination would be the upgrade.
+
+## D22. Room filters live in the URL
+
+**What:** The rooms page reads filters and page number from the query string and writes them back on Apply. The filter form edits a local draft, so typing doesn't fire a request per keystroke. The previous page stays on screen while the next loads (`keepPreviousData`).
+**Why:** Filtered views can be bookmarked and shared, and back/forward behave as expected.

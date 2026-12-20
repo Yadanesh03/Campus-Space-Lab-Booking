@@ -37,7 +37,7 @@ export function requireRole(...roles: Role[]): RequestHandler {
 }
 
 /** The authenticated user in a handler behind {@link requireAuth}. */
-export function currentUser(req: Request): UserDto {
+export function currentUser(req: Pick<Request, 'user'>): UserDto {
   if (!req.user) throw new UnauthorizedError();
   return req.user;
 }

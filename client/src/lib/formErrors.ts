@@ -4,8 +4,9 @@ export type FieldErrors<K extends string> = Partial<Record<K, string>>;
 
 /**
  * Splits a failed request into errors for known form fields and one form-level message.
- * When the server returns field details, those are shown inline and the form-level
- * message is suppressed (it would only repeat "validation failed").
+ * Nested paths map to their top-level field (`features.0` → `features`). When the server
+ * returns field details, those are shown inline and the form-level message is suppressed
+ * (it would only repeat "validation failed").
  */
 export function splitServerErrors<K extends string>(
   error: unknown,
@@ -13,9 +14,9 @@ export function splitServerErrors<K extends string>(
 ): { fieldErrors: FieldErrors<K>; formError: string | null } {
   const apiError = normalizeError(error);
   const fieldErrors: FieldErrors<K> = {};
-  for (const field of fields) {
-    const message = apiError.fieldErrors[field];
-    if (message) fieldErrors[field] = message;
+  for (const detail of apiError.details) {
+    const field = fields.find((f) => detail.path === f || detail.path.startsWith(`${f}.`));
+    if (field && !fieldErrors[field]) fieldErrors[field] = detail.message;
   }
   const hasFieldErrors = Object.keys(fieldErrors).length > 0;
   return { fieldErrors, formError: hasFieldErrors ? null : apiError.message };

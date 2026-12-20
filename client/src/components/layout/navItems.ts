@@ -9,7 +9,11 @@ export interface NavItem {
   end?: boolean;
 }
 
-export const NAV_ITEMS: readonly NavItem[] = [{ to: '/', label: 'Home', end: true }];
+export const NAV_ITEMS: readonly NavItem[] = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/rooms', label: 'Rooms' },
+  { to: '/admin/rooms', label: 'Manage rooms', roles: ['ADMIN'] },
+];
 
 export function visibleNavItems(items: readonly NavItem[], role: Role): NavItem[] {
   return items.filter((item) => !item.roles || item.roles.includes(role));

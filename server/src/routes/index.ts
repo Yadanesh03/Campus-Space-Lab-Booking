@@ -3,6 +3,7 @@ import type { Config } from '../config/env';
 import { createRateLimiter } from '../middleware/rateLimit';
 import { createAuthRouter } from './auth.routes';
 import { healthRouter } from './health.routes';
+import { roomRouter } from './room.routes';
 
 /** Builds the `/api` router. Feature routers are mounted here as they are added. */
 export function createApiRouter(cfg: Config): Router {
@@ -16,6 +17,7 @@ export function createApiRouter(cfg: Config): Router {
   );
 
   router.use('/auth', createAuthRouter(cfg));
+  router.use('/rooms', roomRouter);
 
   return router;
 }

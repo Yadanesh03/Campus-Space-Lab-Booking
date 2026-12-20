@@ -62,6 +62,8 @@ export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api',
   withCredentials: true,
   timeout: 15_000,
+  // Arrays as repeated keys (?features=A&features=B), which the API's list params accept.
+  paramsSerializer: { indexes: null },
 });
 
 api.interceptors.response.use(

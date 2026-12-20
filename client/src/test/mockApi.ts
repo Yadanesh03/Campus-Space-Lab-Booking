@@ -1,28 +1,48 @@
-import type { HealthResponse, UserDto } from '@campusspace/shared';
+import type { HealthResponse, PageMeta, Paginated, RoomDto, UserDto } from '@campusspace/shared';
 import { vi } from 'vitest';
 import { api, ApiError } from '../lib/api';
 
-/** Returns response data, or throws (e.g. an ApiError) to simulate a failed request. */
-type Handler = (body?: unknown) => unknown;
+/**
+ * Returns response data, or throws (e.g. an ApiError) to simulate a failed request.
+ * Receives the request body (POST/PATCH) or the query params (GET).
+ */
+type Handler = (input?: unknown) => unknown;
 type Routes = Record<string, Handler>;
 
-function respond(routes: Routes, method: string, url: string, body?: unknown) {
+function respond(routes: Routes, method: string, url: string, input?: unknown) {
   const handler = routes[url];
   if (!handler) return Promise.reject(new Error(`Unexpected ${method} ${url} in test`));
   try {
-    return Promise.resolve({ data: handler(body) });
+    return Promise.resolve({ data: handler(input) });
   } catch (err) {
     return Promise.reject(err instanceof Error ? err : new Error(String(err)));
   }
 }
 
-/** Stubs the shared axios instance per URL. Unlisted URLs fail loudly. */
-export function mockApi({ get = {}, post = {} }: { get?: Routes; post?: Routes }) {
+interface MockRoutes {
+  get?: Routes;
+  post?: Routes;
+  patch?: Routes;
+  delete?: Routes;
+}
+
+/** Stubs the shared axios instance per method and URL. Unlisted URLs fail loudly. */
+export function mockApi({ get = {}, post = {}, patch = {}, delete: del = {} }: MockRoutes) {
   return {
-    get: vi.spyOn(api, 'get').mockImplementation((url: string) => respond(get, 'GET', url)),
+    get: vi
+      .spyOn(api, 'get')
+      .mockImplementation((url: string, config?: { params?: unknown }) =>
+        respond(get, 'GET', url, config?.params),
+      ),
     post: vi
       .spyOn(api, 'post')
       .mockImplementation((url: string, body?: unknown) => respond(post, 'POST', url, body)),
+    patch: vi
+      .spyOn(api, 'patch')
+      .mockImplementation((url: string, body?: unknown) => respond(patch, 'PATCH', url, body)),
+    delete: vi
+      .spyOn(api, 'delete')
+      .mockImplementation((url: string) => respond(del, 'DELETE', url)),
   };
 }
 
@@ -45,6 +65,29 @@ export function makeUser(overrides: Partial<UserDto> = {}): UserDto {
     role: 'STUDENT',
     createdAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
+  };
+}
+
+export function makeRoom(overrides: Partial<RoomDto> = {}): RoomDto {
+  return {
+    id: '665f1c2e8b3e4a00aaaa0001',
+    name: 'Seminar Room 101',
+    type: 'ROOM',
+    building: 'Main Block',
+    capacity: 30,
+    features: ['PROJECTOR', 'WHITEBOARD'],
+    equipment: [],
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
+export function page<T>(items: T[], meta: Partial<PageMeta> = {}): Paginated<T> {
+  return {
+    items,
+    meta: { page: 1, limit: 12, total: items.length, totalPages: 1, ...meta },
   };
 }
 

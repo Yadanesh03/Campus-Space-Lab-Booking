@@ -13,7 +13,7 @@ tests pass.
       auth rate limiting. Client login/register, auth state via TanStack Query, protected
       routes, role-aware navigation. Tests for flows, invalid input, protected/wrong-role
       access, rate limit.
-- [ ] **Phase 2 — Rooms**
+- [x] **Phase 2 — Rooms**
       Room model, admin CRUD (soft delete), list/detail with filters and pagination. Client
       room list/detail and admin forms. Seed ~10 rooms/labs across 3 buildings + demo users.
 - [ ] **Phase 3 — Core booking, policies, approvals, audit log, notifications**

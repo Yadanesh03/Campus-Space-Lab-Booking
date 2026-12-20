@@ -36,6 +36,9 @@ Created by the seed script. All use the password `Campus123`.
 
 New sign-ups are always students. Faculty and admin accounts come from the seed data.
 
+The seed also creates 11 rooms and labs across Main Block, Science Block and Engineering
+Block. One of them ("Old Drafting Room") is deactivated, to show the soft-delete behaviour.
+
 ## Local development (no Docker for the app)
 
 Requires Node 24 and a MongoDB 7 **replica set** (transactions need one).
