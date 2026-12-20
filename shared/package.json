@@ -1,0 +1,13 @@
+{
+  "name": "@campusspace/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "API contract types and constants shared by server and client",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
