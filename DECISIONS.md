@@ -56,3 +56,33 @@ One entry per non-obvious choice: what, why, alternatives considered.
 ## D11. Toolchain versions
 
 **What:** TypeScript 6.0 (typescript-eslint doesn't support TS 7 yet), React 18 as specified, React Router 7 (v8 requires React 19), Vite 8, Vitest 5, Tailwind 4, ESLint 10 with type-aware `recommendedTypeChecked` (catches floating promises and `any` leaks).
+
+## D12. Session = short JWT in an httpOnly cookie, user re-loaded on every request
+
+**What:** The token carries only `sub` (the user id), is signed HS256 (the algorithm is pinned when verifying, so `alg=none` is rejected), and expires after `JWT_TTL_MINUTES` (default 8 h). It lives in the `cs_session` cookie: `HttpOnly`, `SameSite=Lax`, `Secure` by default in production. `requireAuth` loads the user from MongoDB on each request.
+**Why:** JavaScript can never read the token (XSS can't steal it). Because the user is re-loaded, role changes and deleted accounts take effect immediately instead of when the token expires. The cost is one indexed `findById` per authenticated request.
+**Alternatives:** role claims inside the JWT (stale until expiry). A token in localStorage plus an `Authorization` header (readable by any injected script). Server-side sessions in MongoDB (more moving parts, and no real benefit at this scale).
+
+## D13. CSRF: SameSite=Lax plus a JSON-only API
+
+**What:** No CSRF token. Cross-site POSTs never carry a Lax cookie. The API only parses `application/json` bodies, which a cross-site page can't send without a CORS preflight, and CORS only allows `CLIENT_ORIGIN`.
+**Alternatives:** double-submit CSRF tokens (needed for cookie auth with `SameSite=None` or form posts, neither of which applies here).
+
+## D14. Self-registration always creates a STUDENT
+
+**What:** `POST /auth/register` has a strict schema, so a `role` field is rejected with 400 rather than silently ignored. Faculty and admin accounts come from the seed script (or would come from an admin tool).
+**Why:** Letting users pick FACULTY would hand out larger booking limits and auto-approval to anyone. There's no institutional identity provider to verify a role against.
+**Alternatives:** choosing a role at sign-up with admin verification (needs a user-management workflow that's out of scope).
+
+## D15. Login doesn't reveal which emails exist
+
+**What:** A wrong password and an unknown email return the same 401 `INVALID_CREDENTIALS`. Both paths do one bcrypt comparison (against a fixed dummy hash when the email is unknown), so response time doesn't leak the difference either. Registration does reveal a taken email (409 `EMAIL_TAKEN` on the `email` field), which a sign-up form can't avoid. It's rate limited together with login.
+
+## D16. Password rules
+
+**What:** 8-72 bytes, at least one letter and one number. The 72-byte cap is bcrypt's input limit; longer passwords are refused so the extra characters aren't silently ignored. Login only checks the password is non-empty, so it gives no hints about the policy. Emails are trimmed and lowercased before validation and storage, and a unique index (not just a pre-check) guarantees one account per email under concurrent sign-ups.
+
+## D17. Client auth state lives in the TanStack Query cache
+
+**What:** `['auth','me']` holds `undefined` (still loading), `null` (signed out) or the user. `/auth/me` answering 401 resolves to `null`, not an error. Login and register write the returned user into the cache. Logout and session expiry clear every other cached query, since that data may belong to the previous user. A global `QueryCache`/`MutationCache` error hook treats any 401 `UNAUTHORIZED` as an expired session; a 401 `INVALID_CREDENTIALS` from the login form doesn't count. Route guards redirect to `/login` and remember where the user was headed, but only same-app paths are honoured, so there's no open redirect.
+**Alternatives:** a separate React context or store for auth (a second source of truth that has to be kept in sync with the server).

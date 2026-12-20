@@ -17,6 +17,8 @@ export default defineConfig({
       CLIENT_ORIGIN: 'http://localhost:5173',
       CAMPUS_TIMEZONE: 'Asia/Kolkata',
       LOG_LEVEL: 'silent',
+      // Minimum cost factor keeps password hashing fast in tests.
+      BCRYPT_ROUNDS: '4',
     },
   },
 });

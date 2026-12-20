@@ -1,14 +1,18 @@
 import { ErrorState, LoadingState } from '../components/ui/States';
+import { useCurrentUser } from '../features/auth/hooks';
 import { useHealth } from '../features/system/useHealth';
 import { normalizeError } from '../lib/api';
 
 export function HomePage() {
   const health = useHealth();
+  const { data: user } = useCurrentUser();
 
   return (
     <section className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Welcome to CampusSpace</h1>
+        <h1 className="text-2xl font-semibold">
+          {user ? `Welcome, ${user.name}` : 'Welcome to CampusSpace'}
+        </h1>
         <p className="mt-2 text-slate-600">Find and book rooms and labs across campus.</p>
       </div>
 

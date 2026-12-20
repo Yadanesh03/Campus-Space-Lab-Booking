@@ -4,23 +4,22 @@
  *   npm run seed                                       (local, from the repo root)
  *   docker compose exec server node dist/seed.js --force   (docker-compose demo)
  *
- * Every seeder runs in order after all registered collections are emptied. Seeders for
- * users and rooms are registered as those features are built.
+ * Every registered collection is emptied and its indexes synced, then each seeder in
+ * ./seeders runs in order.
  */
 import mongoose from 'mongoose';
 import { config } from '../config/env';
 import { connectDatabase, disconnectDatabase } from '../db/connect';
 import { logger } from '../lib/logger';
+import { seeders } from './seeders';
 
-export interface Seeder {
-  name: string;
-  run: () => Promise<number>;
-}
-
-const seeders: Seeder[] = [];
-
-async function clearCollections(): Promise<void> {
-  await Promise.all(Object.values(mongoose.models).map((model) => model.deleteMany({})));
+async function resetCollections(): Promise<void> {
+  await Promise.all(
+    Object.values(mongoose.models).map(async (model) => {
+      await model.deleteMany({});
+      await model.syncIndexes();
+    }),
+  );
 }
 
 async function seed(): Promise<void> {
@@ -31,7 +30,7 @@ async function seed(): Promise<void> {
 
   await connectDatabase(config.MONGODB_URI);
   try {
-    await clearCollections();
+    await resetCollections();
     for (const seeder of seeders) {
       const count = await seeder.run();
       logger.info({ seeder: seeder.name, count }, 'Seeded');

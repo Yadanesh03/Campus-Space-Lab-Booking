@@ -33,6 +33,24 @@ describe('parseEnv', () => {
     });
   });
 
+  it('makes cookies Secure by default only in production', () => {
+    expect(parseEnv(valid).COOKIE_SECURE).toBe(false);
+    expect(parseEnv({ ...valid, NODE_ENV: 'production' }).COOKIE_SECURE).toBe(true);
+    expect(
+      parseEnv({ ...valid, NODE_ENV: 'production', COOKIE_SECURE: 'false' }).COOKIE_SECURE,
+    ).toBe(false);
+    expect(() => parseEnv({ ...valid, COOKIE_SECURE: 'yes' })).toThrow(/COOKIE_SECURE/);
+  });
+
+  it('applies auth defaults and bounds the bcrypt cost', () => {
+    expect(parseEnv(valid)).toMatchObject({
+      JWT_TTL_MINUTES: 480,
+      BCRYPT_ROUNDS: 12,
+      AUTH_RATE_LIMIT_MAX: 20,
+    });
+    expect(() => parseEnv({ ...valid, BCRYPT_ROUNDS: '3' })).toThrow(/BCRYPT_ROUNDS/);
+  });
+
   it('returns a frozen object', () => {
     expect(Object.isFrozen(parseEnv(valid))).toBe(true);
   });

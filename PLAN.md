@@ -8,7 +8,7 @@ tests pass.
       Zod-validated env config, pino logger, helmet/cors/rate-limit, error-handling skeleton,
       async handler wrapper, health endpoint, test setup with MongoMemoryReplSet, client shell
       (routing, layout, Tailwind, TanStack Query provider, toaster), seed script skeleton.
-- [ ] **Phase 1 — Auth & roles**
+- [x] **Phase 1 — Auth & roles**
       Register/login/logout/me, bcrypt, JWT httpOnly cookie, `requireAuth`/`requireRole`,
       auth rate limiting. Client login/register, auth state via TanStack Query, protected
       routes, role-aware navigation. Tests for flows, invalid input, protected/wrong-role

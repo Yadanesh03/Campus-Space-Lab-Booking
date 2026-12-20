@@ -40,6 +40,8 @@ services:
       CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:8080}
       CAMPUS_TIMEZONE: ${CAMPUS_TIMEZONE:-Asia/Kolkata}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # The local demo is served over plain http; enable behind HTTPS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
       # nginx (client container) sits in front of the API
       TRUST_PROXY: 1
     ports:

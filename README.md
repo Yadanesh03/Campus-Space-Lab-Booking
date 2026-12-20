@@ -23,6 +23,19 @@ docker compose up --build
 - API health: http://localhost:4000/api/health
 - Seed: `docker compose exec server node dist/seed.js --force`
 
+## Demo accounts
+
+Created by the seed script. All use the password `Campus123`.
+
+| Role    | Email                  |
+| ------- | ---------------------- |
+| Admin   | `admin@campus.test`    |
+| Faculty | `faculty@campus.test`  |
+| Student | `student@campus.test`  |
+| Student | `student2@campus.test` |
+
+New sign-ups are always students. Faculty and admin accounts come from the seed data.
+
 ## Local development (no Docker for the app)
 
 Requires Node 24 and a MongoDB 7 **replica set** (transactions need one).

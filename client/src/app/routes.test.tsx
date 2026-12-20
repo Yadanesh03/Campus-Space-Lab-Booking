@@ -1,35 +1,34 @@
-import type { HealthResponse } from '@campusspace/shared';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
-import { api, ApiError } from '../lib/api';
+import { describe, expect, it } from 'vitest';
+import { ApiError } from '../lib/api';
+import { healthy, makeUser, mockApi, sessionRoutes } from '../test/mockApi';
 import { renderRoute } from '../test/renderWithProviders';
 
-const healthy: HealthResponse = {
-  status: 'ok',
-  uptimeSeconds: 12,
-  database: 'connected',
-  timezone: 'Asia/Kolkata',
-};
-
 describe('app shell', () => {
-  it('renders the layout and the home page with API status', async () => {
-    vi.spyOn(api, 'get').mockResolvedValue({ data: healthy });
+  it('renders the layout and the home page with API status for a signed-in user', async () => {
+    mockApi({ get: sessionRoutes(makeUser()) });
     renderRoute('/');
 
     expect(screen.getByRole('link', { name: 'CampusSpace' })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /welcome to campusspace/i })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent(/checking the api/i);
+    expect(await screen.findByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Welcome, Sara Student' })).toBeInTheDocument();
     expect(await screen.findByText('connected')).toBeInTheDocument();
     expect(screen.getByText('Asia/Kolkata')).toBeInTheDocument();
   });
 
-  it('shows an error state with retry when the API is unreachable', async () => {
-    const get = vi
-      .spyOn(api, 'get')
-      .mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server.'))
-      .mockResolvedValueOnce({ data: healthy });
+  it('shows an error state with retry when the API status check fails', async () => {
+    let calls = 0;
+    mockApi({
+      get: {
+        ...sessionRoutes(makeUser()),
+        '/health': () => {
+          calls += 1;
+          if (calls === 1) throw new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server.');
+          return healthy;
+        },
+      },
+    });
     renderRoute('/');
 
     const alert = await screen.findByRole('alert');
@@ -37,10 +36,25 @@ describe('app shell', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByText('connected')).toBeInTheDocument();
-    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows sign-in and register links to anonymous visitors', async () => {
+    mockApi({ get: sessionRoutes(null) });
+    renderRoute('/register');
+    const header = await screen.findByRole('banner');
+    expect(await within(header).findByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
+    expect(within(header).getByRole('link', { name: 'Register' })).toHaveAttribute(
+      'href',
+      '/register',
+    );
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
   });
 
   it('renders the not-found page for unknown routes', () => {
+    mockApi({ get: sessionRoutes(null) });
     renderRoute('/no/such/page');
     expect(screen.getByRole('heading', { name: /page not found/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /back to home/i })).toHaveAttribute('href', '/');
