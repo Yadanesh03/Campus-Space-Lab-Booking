@@ -7,6 +7,8 @@ import type {
   CreateBookingRequest,
   MyBookingsQuery,
   Paginated,
+  RoomScheduleResponse,
+  ScheduleQuery,
 } from '@campusspace/shared';
 import { api } from '../../lib/api';
 
@@ -39,4 +41,11 @@ export async function changeBookingStatus(
 ): Promise<BookingDto> {
   const body = reason ? { reason } : {};
   return (await api.post<BookingResponse>(`/bookings/${id}/${action}`, body)).data.booking;
+}
+
+export async function fetchRoomSchedule(
+  roomId: string,
+  range: ScheduleQuery,
+): Promise<RoomScheduleResponse> {
+  return (await api.get<RoomScheduleResponse>(`/rooms/${roomId}/schedule`, { params: range })).data;
 }

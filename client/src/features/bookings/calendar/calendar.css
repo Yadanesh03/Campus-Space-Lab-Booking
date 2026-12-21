@@ -1,0 +1,71 @@
+/* Calendar colours, matching the status badges. */
+.cs-calendar {
+  --fc-border-color: #e2e8f0;
+  --fc-today-bg-color: #eef2ff;
+  --fc-button-bg-color: #ffffff;
+  --fc-button-text-color: #334155;
+  --fc-button-border-color: #cbd5e1;
+  --fc-button-hover-bg-color: #f8fafc;
+  --fc-button-hover-border-color: #cbd5e1;
+  --fc-button-active-bg-color: #eef2ff;
+  --fc-button-active-border-color: #6366f1;
+  --fc-now-indicator-color: #dc2626;
+  font-size: 0.8125rem;
+}
+
+.cs-calendar .fc-toolbar-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.cs-calendar .fc-button {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-transform: none;
+}
+
+.cs-calendar .fc-button-primary:not(:disabled).fc-button-active {
+  color: #4338ca;
+}
+
+.cs-event {
+  cursor: pointer;
+  border-width: 1px;
+}
+
+.cs-event-approved {
+  background-color: #d1fae5;
+  border-color: #10b981;
+  --fc-event-text-color: #065f46;
+}
+
+.cs-event-pending {
+  background-color: #fef3c7;
+  border-color: #f59e0b;
+  --fc-event-text-color: #92400e;
+}
+
+.cs-event-busy {
+  background-color: #e2e8f0;
+  border-color: #94a3b8;
+  --fc-event-text-color: #334155;
+  cursor: default;
+}
+
+.cs-event-inactive {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  --fc-event-text-color: #64748b;
+  text-decoration: line-through;
+}
+
+.cs-blackout {
+  background: repeating-linear-gradient(-45deg, #fee2e2, #fee2e2 6px, #fecaca 6px, #fecaca 12px);
+  opacity: 0.8;
+}
+
+.cs-blackout .fc-event-title {
+  color: #991b1b;
+  font-weight: 500;
+  padding: 2px 4px;
+}

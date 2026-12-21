@@ -27,7 +27,7 @@ tests pass.
 - [x] **Phase 5 — Availability search**
       Endpoint + search page; filter tests, partial overlaps, touching ranges, blackouts,
       `explain()` index-usage check.
-- [ ] **Phase 6 — Calendar view & UI polish**
+- [x] **Phase 6 — Calendar view & UI polish**
       FullCalendar per-room and "my bookings" views, select-to-book, admin actions from the
       calendar, inline server field errors, responsive layout, consistent states. RTL tests
       for the booking form and approvals queue.

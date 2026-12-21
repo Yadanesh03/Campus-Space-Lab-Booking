@@ -1,4 +1,5 @@
 import type { Role, UserDto } from '@campusspace/shared';
+import { useId, useState } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { useCurrentUser, useLogout } from '../../features/auth/hooks';
 import { NotificationBell } from '../../features/notifications/NotificationBell';
@@ -21,7 +22,7 @@ const roleLabels: Record<Role, string> = {
 function UserMenu({ user }: { user: UserDto }) {
   const logout = useLogout();
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3">
       <NotificationBell />
       <span className="text-sm text-slate-700">
         {user.name}{' '}
@@ -44,6 +45,9 @@ function UserMenu({ user }: { user: UserDto }) {
 
 export function AppLayout() {
   const { data: user } = useCurrentUser();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuId = useId();
+  const close = () => setMenuOpen(false);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -55,34 +59,53 @@ export function AppLayout() {
       </a>
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-4">
-            <NavLink to="/" className="text-lg font-semibold text-indigo-700">
-              CampusSpace
-            </NavLink>
+          <NavLink to="/" className="text-lg font-semibold text-indigo-700" onClick={close}>
+            CampusSpace
+          </NavLink>
+          {/* Small screens: the menu folds behind this button. */}
+          <button
+            type="button"
+            className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-700 ring-1 ring-inset ring-slate-300 lg:hidden"
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? 'Close menu' : 'Menu'}
+          </button>
+          <div
+            id={menuId}
+            className={`${menuOpen ? 'flex' : 'hidden'} w-full flex-col gap-3 lg:flex lg:w-auto lg:flex-1 lg:flex-row lg:items-center lg:justify-between`}
+          >
             {user && (
-              <nav aria-label="Main" className="flex flex-wrap gap-1">
+              <nav aria-label="Main" className="flex flex-col gap-1 lg:flex-row lg:flex-wrap">
                 {visibleNavItems(NAV_ITEMS, user.role).map((item) => (
-                  <NavLink key={item.to} to={item.to} end={item.end} className={navLinkClass}>
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    className={navLinkClass}
+                    onClick={close}
+                  >
                     {item.label}
                   </NavLink>
                 ))}
               </nav>
             )}
+            {user ? (
+              <UserMenu user={user} />
+            ) : (
+              user === null && (
+                <div className="flex gap-1 lg:ml-auto">
+                  <NavLink to="/login" className={navLinkClass} onClick={close}>
+                    Sign in
+                  </NavLink>
+                  <NavLink to="/register" className={navLinkClass} onClick={close}>
+                    Register
+                  </NavLink>
+                </div>
+              )
+            )}
           </div>
-          {user ? (
-            <UserMenu user={user} />
-          ) : (
-            user === null && (
-              <div className="flex gap-1">
-                <NavLink to="/login" className={navLinkClass}>
-                  Sign in
-                </NavLink>
-                <NavLink to="/register" className={navLinkClass}>
-                  Register
-                </NavLink>
-              </div>
-            )
-          )}
         </div>
       </header>
       <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">

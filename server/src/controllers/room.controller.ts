@@ -5,13 +5,16 @@ import {
   type Paginated,
   type RoomDto,
   type RoomResponse,
+  type RoomScheduleResponse,
   type UpdateRoomRequest,
 } from '@campusspace/shared';
 import type { Request } from 'express';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { currentUser } from '../middleware/auth';
 import type { AvailabilityQueryInput, RoomListQueryInput } from '../schemas/room.schema';
+import type { ScheduleQueryInput } from '../schemas/booking.schema';
 import * as availability from '../services/availability.service';
+import * as schedule from '../services/schedule.service';
 import * as rooms from '../services/room.service';
 
 type IdParams = { id: string };
@@ -55,4 +58,13 @@ export const available = asyncHandler<
   AvailabilityQueryInput
 >(async (req, res) => {
   res.json(await availability.findAvailableRooms(currentUser(req), req.query));
+});
+
+export const roomSchedule = asyncHandler<
+  IdParams,
+  RoomScheduleResponse,
+  unknown,
+  ScheduleQueryInput
+>(async (req, res) => {
+  res.json(await schedule.getRoomSchedule(currentUser(req), req.params.id, req.query));
 });

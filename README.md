@@ -63,6 +63,11 @@ To find a slot, **Find a free room** lists every room that is free for the whole
 time (no active booking and no blackout), with the same filters as the room list. Each result
 links to the booking form with the slot filled in.
 
+Each room page has a **calendar** (day/week/month) of its bookings and blackouts. Drag across
+free time to book it, or click a booking to act on it: admins can approve, reject or cancel
+from there. **My bookings** has the same calendar for your own bookings. Other people's
+bookings show only as "Booked" or "Requested"; admins see who booked and why.
+
 ## Known limitations
 
 - Blackouts can be created and lifted but not edited; to change one, lift it and create a

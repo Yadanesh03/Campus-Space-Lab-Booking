@@ -3,6 +3,7 @@ import { Router } from 'express';
 import * as rooms from '../controllers/room.controller';
 import { requireAuth, requireRole } from '../middleware/auth';
 import { validate } from '../middleware/validate';
+import { ScheduleQuery } from '../schemas/booking.schema';
 import { IdParams } from '../schemas/common.schema';
 import {
   AvailabilityQuery,
@@ -22,6 +23,11 @@ roomRouter.get('/buildings', rooms.buildings);
 // Rooms free for a whole time range; before '/:id' so it is not read as an id.
 roomRouter.get('/available', validate({ query: AvailabilityQuery }), rooms.available);
 roomRouter.get('/:id', validate({ params: IdParams }), rooms.get);
+roomRouter.get(
+  '/:id/schedule',
+  validate({ params: IdParams, query: ScheduleQuery }),
+  rooms.roomSchedule,
+);
 
 roomRouter.post('/', adminOnly, validate({ body: CreateRoomBody }), rooms.create);
 roomRouter.patch(

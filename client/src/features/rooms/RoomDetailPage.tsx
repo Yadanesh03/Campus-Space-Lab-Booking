@@ -2,6 +2,8 @@ import { Link, useParams } from 'react-router';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { normalizeError } from '../../lib/api';
 import { useCurrentUser } from '../auth/hooks';
+import { RoomSchedule } from '../bookings/calendar/RoomSchedule';
+import { useBookingPolicy } from '../bookings/hooks';
 import { useRoom } from './hooks';
 import { FeatureList, InactiveBadge, RoomTypeBadge } from './RoomBadges';
 
@@ -9,6 +11,7 @@ export function RoomDetailPage() {
   const { id = '' } = useParams();
   const room = useRoom(id);
   const { data: user } = useCurrentUser();
+  const policy = useBookingPolicy();
 
   if (room.isPending) return <LoadingState label="Loading room…" />;
   if (room.isError) {
@@ -84,6 +87,8 @@ export function RoomDetailPage() {
           )}
         </section>
       )}
+
+      {policy.isSuccess && <RoomSchedule room={data} timezone={policy.data.timezone} />}
     </article>
   );
 }

@@ -4,9 +4,9 @@ import { normalizeError } from '../../lib/api';
 import { useCurrentUser } from '../auth/hooks';
 import { RoomTypeBadge } from '../rooms/RoomBadges';
 import { BookingHistory, StatusBadge } from './components';
-import { isCancellable, reasonLabel } from './status';
-import { useBooking, useBookingAction, useBookingPolicy } from './hooks';
-import { ReasonConfirm } from './ReasonConfirm';
+import { reasonLabel } from './status';
+import { BookingActions } from './BookingActions';
+import { useBooking, useBookingPolicy } from './hooks';
 import { formatRange } from './time';
 
 export function BookingDetailPage() {
@@ -14,7 +14,6 @@ export function BookingDetailPage() {
   const detail = useBooking(id);
   const policy = useBookingPolicy();
   const { data: user } = useCurrentUser();
-  const action = useBookingAction();
 
   if (detail.isPending || policy.isPending) return <LoadingState label="Loading booking…" />;
   if (detail.isError || policy.isError) {
@@ -31,9 +30,6 @@ export function BookingDetailPage() {
   const { booking, events } = detail.data;
   const timezone = policy.data.timezone;
   const isOwner = user?.id === booking.user.id;
-  const isAdmin = user?.role === 'ADMIN';
-  const decide = (kind: 'approve' | 'reject') => (reason: string | undefined) =>
-    action.mutateAsync({ id: booking.id, action: kind, reason });
 
   return (
     <article className="space-y-6">
@@ -69,39 +65,7 @@ export function BookingDetailPage() {
         )}
       </dl>
 
-      <div className="flex flex-wrap gap-3">
-        {isAdmin && booking.status === 'PENDING' && (
-          <>
-            <ReasonConfirm
-              triggerLabel="Approve"
-              confirmLabel="Confirm approval"
-              variant="primary"
-              reasonLabel="Note (optional)"
-              pending={action.isPending}
-              onConfirm={decide('approve')}
-            />
-            <ReasonConfirm
-              triggerLabel="Reject"
-              confirmLabel="Confirm rejection"
-              variant="danger"
-              reasonLabel="Reason (required)"
-              reasonRequired
-              pending={action.isPending}
-              onConfirm={decide('reject')}
-            />
-          </>
-        )}
-        {(isOwner || isAdmin) && isCancellable(booking) && (
-          <ReasonConfirm
-            triggerLabel="Cancel booking"
-            confirmLabel="Confirm cancel"
-            reasonLabel={isOwner ? 'Reason (optional)' : 'Reason (required, sent to the owner)'}
-            reasonRequired={!isOwner}
-            pending={action.isPending}
-            onConfirm={(reason) => action.mutateAsync({ id: booking.id, action: 'cancel', reason })}
-          />
-        )}
-      </div>
+      <BookingActions booking={booking} user={user} />
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">History</h2>

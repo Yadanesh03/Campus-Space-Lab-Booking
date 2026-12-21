@@ -195,3 +195,22 @@ Overlap uses the same rule as bookings, so touching ranges count as free, and th
 
 **What:** The searched range must pass the same checks as a booking: 15-minute grid, future start, maximum duration, and the caller's advance window (403 `ADVANCE_LIMIT_EXCEEDED`). The caller's daily hours aren't checked, because they depend on which room the user then picks and what else they book. Results link to the booking form with room, date and times filled in.
 **Why:** Every listed room should be bookable by the person searching. Showing a student rooms they can't book 30 days ahead would only lead to a refusal later.
+
+## D35. FullCalendar 6.1 with the Luxon plugin, loaded on demand
+
+**What:** The calendars use FullCalendar 6.1 (`timegrid`, `daygrid`, `interaction`, `luxon3`) with `timeZone` set to the campus zone, so the grid shows campus time in any browser, matching the booking form. They're loaded with `React.lazy`, which keeps the main bundle about 260 kB smaller; pages without a calendar never download it.
+**Why 6.1 and not 7:** FullCalendar 7 has no Luxon plugin yet and depends on a Temporal polyfill. Without a named-zone plugin, events would be drawn in the browser's zone.
+
+## D36. Room calendars show other people's bookings only as busy time
+
+**What:** `GET /api/rooms/:id/schedule?from&to` (at most 42 days, a six-week month view) returns the room's active bookings and the blackouts covering it. Each entry carries its time and status. The full booking (who, purpose) is included only for its owner and for admins; for everyone else `booking` is `null` and the calendar says "Booked" or "Requested".
+**Why:** People need to see when a room is taken to pick a free slot, but who booked it and why is personal.
+
+## D37. Calendar interactions reuse the existing flows
+
+**What:** The calendar fetches only the visible range, with TanStack Query keyed under `bookings`, so any booking, approval or blackout refreshes open calendars. Dragging over free time opens the normal booking form with the room, date and times filled in, and the form and server then apply every rule. Selections across midnight or in the past are refused straight away. Clicking a booking opens a panel under the calendar with the same `BookingActions` component as the detail page (approve/reject for admins, cancel for the owner or an admin).
+**Why:** One path for each action means one set of rules and tests. The calendar is only another way into it.
+
+## D38. Responsive header
+
+**What:** Below the `lg` breakpoint the navigation and user menu fold behind a Menu button (`aria-expanded`/`aria-controls`), and following a link closes the menu. The calendar switches to a single-day view with a compact toolbar on narrow screens, and wide tables scroll horizontally inside their card.

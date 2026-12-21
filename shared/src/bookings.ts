@@ -87,6 +87,9 @@ export interface MyBookingsQuery {
   limit?: number;
   scope?: BookingScope;
   status?: BookingStatus;
+  /** Only bookings overlapping [from, to) (ISO 8601), e.g. for a calendar. */
+  from?: string;
+  to?: string;
 }
 
 export interface AdminBookingsQuery {
@@ -119,4 +122,35 @@ export interface BookingPolicyResponse {
   maxHoursPerDay: number | null;
   maxAdvanceDays: number | null;
   approvalRequiredFor: RoomType[];
+}
+
+/** Longest range a calendar may ask for (a six-week month view). */
+export const MAX_SCHEDULE_RANGE_DAYS = 42;
+
+export interface ScheduleQuery {
+  /** ISO 8601 with offset; entries overlapping [from, to) are returned. */
+  from: string;
+  to: string;
+}
+
+/** One slot on a room's calendar. */
+export interface RoomScheduleEntry {
+  start: string;
+  end: string;
+  status: BookingStatus;
+  /** The full booking when it is yours or you are an admin; otherwise just "busy". */
+  booking: BookingDto | null;
+}
+
+export interface ScheduleBlackout {
+  id: string;
+  start: string;
+  end: string;
+  reason: string;
+  scope: 'ROOM' | 'BUILDING';
+}
+
+export interface RoomScheduleResponse {
+  bookings: RoomScheduleEntry[];
+  blackouts: ScheduleBlackout[];
 }

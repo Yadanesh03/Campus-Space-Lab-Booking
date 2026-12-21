@@ -1,4 +1,4 @@
-import { BOOKING_STATUSES } from '@campusspace/shared';
+import { BOOKING_STATUSES, MAX_SCHEDULE_RANGE_DAYS } from '@campusspace/shared';
 import { z } from 'zod';
 import { objectId, PaginationQuery, queryBoolean } from './common.schema';
 
@@ -35,10 +35,26 @@ export const CancelBookingBody = z
   .strictObject({ reason: reason.optional().transform((value) => value || null) })
   .default({ reason: null });
 
+const fromBeforeTo = {
+  message: '"from" must be before "to"',
+  path: ['to'],
+};
+
 export const MyBookingsQuery = PaginationQuery.extend({
   scope: z.enum(['upcoming', 'past', 'all']).default('upcoming'),
   status: status.optional(),
-});
+  from: instant('From').optional(),
+  to: instant('To').optional(),
+}).refine((q) => !q.from || !q.to || q.from < q.to, fromBeforeTo);
+
+/** A calendar window: both ends required, at most MAX_SCHEDULE_RANGE_DAYS long. */
+export const ScheduleQuery = z
+  .object({ from: instant('From'), to: instant('To') })
+  .refine((q) => q.from < q.to, fromBeforeTo)
+  .refine((q) => q.to.getTime() - q.from.getTime() <= MAX_SCHEDULE_RANGE_DAYS * 86_400_000, {
+    message: `The range can span at most ${MAX_SCHEDULE_RANGE_DAYS} days`,
+    path: ['to'],
+  });
 
 export const AdminBookingsQuery = PaginationQuery.extend({
   status: status.optional(),
@@ -46,10 +62,7 @@ export const AdminBookingsQuery = PaginationQuery.extend({
   userId: objectId.optional(),
   from: instant('From').optional(),
   to: instant('To').optional(),
-}).refine((q) => !q.from || !q.to || q.from < q.to, {
-  message: '"from" must be before "to"',
-  path: ['to'],
-});
+}).refine((q) => !q.from || !q.to || q.from < q.to, fromBeforeTo);
 
 export const NotificationsQuery = PaginationQuery.extend({
   unreadOnly: queryBoolean.optional(),
@@ -58,4 +71,5 @@ export const NotificationsQuery = PaginationQuery.extend({
 export type CreateBookingInput = z.infer<typeof CreateBookingBody>;
 export type MyBookingsQueryInput = z.infer<typeof MyBookingsQuery>;
 export type AdminBookingsQueryInput = z.infer<typeof AdminBookingsQuery>;
+export type ScheduleQueryInput = z.infer<typeof ScheduleQuery>;
 export type NotificationsQueryInput = z.infer<typeof NotificationsQuery>;

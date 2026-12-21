@@ -6,11 +6,15 @@ import { normalizeError } from '../../lib/api';
 import { BookingSummary } from './components';
 import { isCancellable } from './status';
 import { useBookingAction, useBookingPolicy, useMyBookings } from './hooks';
+import { MyBookingsCalendar } from './calendar/MyBookingsCalendar';
 import { ReasonConfirm } from './ReasonConfirm';
 
-const SCOPES: { value: BookingScope; label: string }[] = [
+type View = Exclude<BookingScope, 'all'> | 'calendar';
+
+const VIEWS: { value: View; label: string }[] = [
   { value: 'upcoming', label: 'Upcoming' },
   { value: 'past', label: 'Past' },
+  { value: 'calendar', label: 'Calendar' },
 ];
 const PAGE_SIZE = 10;
 
@@ -29,17 +33,26 @@ function CancelButton({ booking }: { booking: BookingDto }) {
 
 export function MyBookingsPage() {
   const [params, setParams] = useSearchParams();
-  const scope: BookingScope = params.get('scope') === 'past' ? 'past' : 'upcoming';
+  const requested = params.get('view') ?? params.get('scope');
+  const view: View = requested === 'past' || requested === 'calendar' ? requested : 'upcoming';
+  const scope: BookingScope = view === 'past' ? 'past' : 'upcoming';
   const page = Math.max(1, Number(params.get('page')) || 1);
-  const bookings = useMyBookings({ scope, page, limit: PAGE_SIZE });
+  const bookings = useMyBookings(view === 'calendar' ? null : { scope, page, limit: PAGE_SIZE });
   const policy = useBookingPolicy();
 
-  const setScope = (value: BookingScope) => setParams(value === 'upcoming' ? {} : { scope: value });
+  const setView = (value: View) => setParams(value === 'upcoming' ? {} : { view: value });
   const setPage = (value: number) =>
-    setParams({ ...(scope === 'past' ? { scope } : {}), page: String(value) });
+    setParams({ ...(view === 'past' ? { view } : {}), page: String(value) });
 
   let body;
-  if (bookings.isPending || policy.isPending) body = <LoadingState label="Loading bookings…" />;
+  if (view === 'calendar') {
+    body = policy.isSuccess ? (
+      <MyBookingsCalendar timezone={policy.data.timezone} />
+    ) : (
+      <LoadingState label="Loading…" />
+    );
+  } else if (bookings.isPending || policy.isPending)
+    body = <LoadingState label="Loading bookings…" />;
   else if (bookings.isError || policy.isError) {
     body = (
       <ErrorState
@@ -80,15 +93,15 @@ export function MyBookingsPage() {
         </Link>
       </header>
       <div role="tablist" aria-label="Booking period" className="flex gap-1">
-        {SCOPES.map((option) => (
+        {VIEWS.map((option) => (
           <button
             key={option.value}
             type="button"
             role="tab"
-            aria-selected={scope === option.value}
-            onClick={() => setScope(option.value)}
+            aria-selected={view === option.value}
+            onClick={() => setView(option.value)}
             className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-              scope === option.value
+              view === option.value
                 ? 'bg-indigo-50 text-indigo-700'
                 : 'text-slate-600 hover:bg-slate-100'
             }`}

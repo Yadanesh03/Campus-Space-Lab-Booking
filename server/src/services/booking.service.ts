@@ -334,6 +334,8 @@ export interface MyBookingsFilter {
   limit: number;
   scope: BookingScope;
   status?: BookingStatus;
+  from?: Date;
+  to?: Date;
 }
 
 /** Upcoming: not yet ended, soonest first. Past/all: most recent first. */
@@ -346,6 +348,11 @@ export async function listMyBookings(
   if (query.status) filter.status = query.status;
   if (query.scope === 'upcoming') filter.end = { $gt: now };
   if (query.scope === 'past') filter.end = { $lte: now };
+  // Calendar window, combined with the scope's own condition on `end`.
+  const window: QueryFilter<BookingFields>[] = [];
+  if (query.from) window.push({ end: { $gt: query.from } });
+  if (query.to) window.push({ start: { $lt: query.to } });
+  if (window.length > 0) filter.$and = window;
 
   return paginate<BookingFields, BookingDto, PopulatedBooking>(
     Booking,
