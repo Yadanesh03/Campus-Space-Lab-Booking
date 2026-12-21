@@ -31,6 +31,6 @@ tests pass.
       FullCalendar per-room and "my bookings" views, select-to-book, admin actions from the
       calendar, inline server field errors, responsive layout, consistent states. RTL tests
       for the booking form and approvals queue.
-- [ ] **Phase 7 — E2E tests, hardening & docs**
+- [x] **Phase 7 — E2E tests, hardening & docs**
       Playwright flows (search+book, lab approval+notification, blackout cancellation,
       conflict error), hardening review, full README.

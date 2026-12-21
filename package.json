@@ -9,7 +9,8 @@
   "workspaces": [
     "shared",
     "server",
-    "client"
+    "client",
+    "e2e"
   ],
   "scripts": {
     "dev": "concurrently -k -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
@@ -20,7 +21,9 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "seed": "npm run seed -w server"
+    "seed": "npm run seed -w server",
+    "e2e": "npm run test -w e2e",
+    "e2e:install": "npx -w e2e playwright install chromium"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

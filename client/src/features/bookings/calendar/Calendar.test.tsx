@@ -1,7 +1,7 @@
 import type { RoomScheduleResponse } from '@campusspace/shared';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import {
   makeBooking,
   makePolicy,
@@ -12,6 +12,12 @@ import {
   sessionRoutes,
 } from '../../../test/mockApi';
 import { renderRoute } from '../../../test/renderWithProviders';
+
+// The page loads FullCalendar lazily; import it up front so the first test doesn't spend
+// its waiting time on module loading.
+beforeAll(async () => {
+  await import('./BookingCalendar');
+});
 
 const user = makeUser();
 const admin = makeUser({ id: '665f1c2e8b3e4a00cccc0001', name: 'Asha Admin', role: 'ADMIN' });

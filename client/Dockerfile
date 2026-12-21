@@ -6,6 +6,7 @@ COPY package.json package-lock.json tsconfig.base.json ./
 COPY shared/package.json shared/
 COPY server/package.json server/
 COPY client/package.json client/
+COPY e2e/package.json e2e/
 RUN npm ci --workspace client --include-workspace-root=false
 COPY shared shared
 COPY client client

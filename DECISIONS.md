@@ -214,3 +214,14 @@ Overlap uses the same rule as bookings, so touching ranges count as free, and th
 ## D38. Responsive header
 
 **What:** Below the `lg` breakpoint the navigation and user menu fold behind a Menu button (`aria-expanded`/`aria-controls`), and following a link closes the menu. The calendar switches to a single-day view with a compact toolbar on narrow screens, and wide tables scroll horizontally inside their card.
+
+## D39. End-to-end tests run against their own throwaway stack
+
+**What:** `npm run e2e` (Playwright, Chromium) starts the real API from `server/test/e2eServer.ts` on an in-memory MongoDB replica set with the demo data, plus the Vite dev server proxying to it. Before each test, a fixture calls `POST /reset` on a second port bound to `127.0.0.1`, which restores the demo data. Tests run one at a time against that shared database. Each user in a multi-user flow (student and admin) gets their own browser context.
+**Why:** The tests exercise the same code that ships (real cookies, transactions, the proxy) without touching anyone's database or the Docker stack, and every test starts from known data. The reset lives on a separate test-only server, so the app has no test routes that could be left enabled in production.
+**Alternatives:** Running against the Docker stack would be slower to reset and would depend on its state. Mocking the API in the browser would skip what these tests exist to check. A reset route inside the app, guarded by `NODE_ENV`, is one misconfiguration away from wiping data.
+
+## D40. What the end-to-end suite covers
+
+**What:** It covers the flows that cross the client–server boundary or involve two users: search → book, a lab request → admin approval → the student's notification, a blackout cancelling a booking and notifying its owner, a conflicting booking shown as a form error, drag-to-book on the room calendar, and the phone layout. Edge cases stay in the much faster API and component tests.
+**Why:** Each browser test costs seconds and is the most brittle kind, so the suite proves the pieces work together and leaves the rules to the API and component tests.
