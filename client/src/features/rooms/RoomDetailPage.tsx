@@ -34,14 +34,24 @@ export function RoomDetailPage() {
           <RoomTypeBadge type={data.type} />
           {!data.isActive && <InactiveBadge />}
         </div>
-        {user?.role === 'ADMIN' && (
-          <Link
-            to={`/admin/rooms/${data.id}/edit`}
-            className="rounded-md px-3 py-1.5 text-sm font-medium ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
-          >
-            Edit room
-          </Link>
-        )}
+        <div className="flex gap-2">
+          {data.isActive && (
+            <Link
+              to={`/bookings/new?roomId=${data.id}`}
+              className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+            >
+              Book this room
+            </Link>
+          )}
+          {user?.role === 'ADMIN' && (
+            <Link
+              to={`/admin/rooms/${data.id}/edit`}
+              className="rounded-md px-3 py-1.5 text-sm font-medium ring-1 ring-inset ring-slate-300 hover:bg-slate-50"
+            >
+              Edit room
+            </Link>
+          )}
+        </div>
       </header>
 
       <dl className="grid max-w-md grid-cols-2 gap-y-2 text-sm">

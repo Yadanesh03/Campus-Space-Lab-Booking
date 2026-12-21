@@ -52,6 +52,17 @@ const EnvSchema = z
       .positive()
       .default(15 * 60 * 1000),
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+    /** Longest single booking for any role, in minutes (a multiple of 15). */
+    MAX_BOOKING_DURATION_MINUTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .multipleOf(15, 'must be a multiple of 15')
+      .default(240),
+    STUDENT_MAX_HOURS_PER_DAY: z.coerce.number().positive().default(2),
+    STUDENT_MAX_ADVANCE_DAYS: z.coerce.number().int().positive().default(14),
+    FACULTY_MAX_HOURS_PER_DAY: z.coerce.number().positive().default(8),
+    FACULTY_MAX_ADVANCE_DAYS: z.coerce.number().int().positive().default(60),
   })
   .transform((env) => ({
     ...env,

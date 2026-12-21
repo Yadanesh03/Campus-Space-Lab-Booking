@@ -18,6 +18,7 @@ export interface RoomFields {
   features: RoomFeature[];
   equipment: string[];
   isActive: boolean;
+  lockVersion: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -32,6 +33,9 @@ const roomSchema = new mongoose.Schema<RoomFields>(
     equipment: { type: [{ type: String, trim: true, maxlength: 80 }], default: [] },
     // Soft delete: deactivated rooms disappear from listings but keep their booking history.
     isActive: { type: Boolean, required: true, default: true },
+    // Incremented inside every booking transaction for this room. Concurrent transactions
+    // writing the same document conflict, so overlapping bookings serialise (see DECISIONS).
+    lockVersion: { type: Number, required: true, default: 0, select: false },
   },
   { timestamps: true },
 );

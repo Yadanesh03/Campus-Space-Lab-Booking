@@ -10,7 +10,8 @@ import {
 import type { Request } from 'express';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { currentUser } from '../middleware/auth';
-import type { RoomListQueryInput } from '../schemas/room.schema';
+import type { AvailabilityQueryInput, RoomListQueryInput } from '../schemas/room.schema';
+import * as availability from '../services/availability.service';
 import * as rooms from '../services/room.service';
 
 type IdParams = { id: string };
@@ -45,4 +46,13 @@ export const update = asyncHandler<IdParams, RoomResponse, UpdateRoomRequest>(as
 export const deactivate = asyncHandler<IdParams>(async (req, res) => {
   await rooms.deactivateRoom(req.params.id);
   res.status(204).end();
+});
+
+export const available = asyncHandler<
+  NoParams,
+  Paginated<RoomDto>,
+  unknown,
+  AvailabilityQueryInput
+>(async (req, res) => {
+  res.json(await availability.findAvailableRooms(currentUser(req), req.query));
 });

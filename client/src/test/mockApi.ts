@@ -1,4 +1,12 @@
-import type { HealthResponse, PageMeta, Paginated, RoomDto, UserDto } from '@campusspace/shared';
+import type {
+  BookingDto,
+  BookingPolicyResponse,
+  HealthResponse,
+  PageMeta,
+  Paginated,
+  RoomDto,
+  UserDto,
+} from '@campusspace/shared';
 import { vi } from 'vitest';
 import { api, ApiError } from '../lib/api';
 
@@ -96,5 +104,41 @@ export function sessionRoutes(user: UserDto | null): Routes {
   return {
     '/auth/me': user ? () => ({ user }) : unauthorized,
     '/health': () => healthy,
+    '/notifications/unread-count': user ? () => ({ count: 0 }) : unauthorized,
+  };
+}
+
+export function makePolicy(overrides: Partial<BookingPolicyResponse> = {}): BookingPolicyResponse {
+  return {
+    timezone: 'Asia/Kolkata',
+    slotMinutes: 15,
+    maxDurationMinutes: 240,
+    role: 'STUDENT',
+    maxHoursPerDay: 2,
+    maxAdvanceDays: 14,
+    approvalRequiredFor: ['LAB'],
+    ...overrides,
+  };
+}
+
+/** Defaults to an approved booking far in the future (Wed 16 Jan 2030, 10:00–11:00 IST). */
+export function makeBooking(overrides: Partial<BookingDto> = {}): BookingDto {
+  return {
+    id: '665f1c2e8b3e4a00bbbb0001',
+    room: {
+      id: '665f1c2e8b3e4a00aaaa0001',
+      name: 'Seminar Room 101',
+      building: 'Main Block',
+      type: 'ROOM',
+    },
+    user: { id: '665f1c2e8b3e4a0012345678', name: 'Sara Student', email: 'student@campus.test' },
+    start: '2030-01-16T04:30:00.000Z',
+    end: '2030-01-16T05:30:00.000Z',
+    purpose: 'Group study',
+    status: 'APPROVED',
+    statusReason: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    ...overrides,
   };
 }

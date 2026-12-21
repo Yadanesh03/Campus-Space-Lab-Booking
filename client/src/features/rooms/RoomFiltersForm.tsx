@@ -1,5 +1,5 @@
 import { ROOM_FEATURES, ROOM_TYPES, type RoomFeature, type RoomType } from '@campusspace/shared';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '../../components/ui/Button';
 import { EMPTY_FILTERS, type RoomFilters } from './filters';
 import { useBuildings } from './hooks';
@@ -8,13 +8,23 @@ import { FEATURE_LABELS, ROOM_TYPE_LABELS } from './labels';
 const inputClass =
   'mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200';
 
-/** Edits a draft locally; the URL (and the query) only change on Apply or Reset. */
+/**
+ * Edits a draft locally; the URL (and the query) only change on Apply or Reset.
+ * `children` renders extra fields above the filters (the availability search puts its
+ * date and times there) inside the same form.
+ */
 export function RoomFiltersForm({
   value,
   onApply,
+  children,
+  label = 'Filter rooms',
+  submitLabel = 'Apply filters',
 }: {
   value: RoomFilters;
   onApply: (filters: RoomFilters) => void;
+  children?: ReactNode;
+  label?: string;
+  submitLabel?: string;
 }) {
   const [draft, setDraft] = useState<RoomFilters>(value);
   const buildings = useBuildings();
@@ -35,9 +45,10 @@ export function RoomFiltersForm({
   return (
     <form
       onSubmit={onSubmit}
-      aria-label="Filter rooms"
+      aria-label={label}
       className="space-y-4 rounded-lg border border-slate-200 bg-white p-4"
     >
+      {children}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <label className="block text-sm font-medium text-slate-700">
           Search by name
@@ -110,7 +121,7 @@ export function RoomFiltersForm({
       </fieldset>
 
       <div className="flex gap-2">
-        <Button type="submit">Apply filters</Button>
+        <Button type="submit">{submitLabel}</Button>
         <Button
           variant="secondary"
           onClick={() => {

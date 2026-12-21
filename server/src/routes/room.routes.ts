@@ -4,7 +4,12 @@ import * as rooms from '../controllers/room.controller';
 import { requireAuth, requireRole } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { IdParams } from '../schemas/common.schema';
-import { CreateRoomBody, RoomListQuery, UpdateRoomBody } from '../schemas/room.schema';
+import {
+  AvailabilityQuery,
+  CreateRoomBody,
+  RoomListQuery,
+  UpdateRoomBody,
+} from '../schemas/room.schema';
 
 export const roomRouter = Router();
 
@@ -14,6 +19,8 @@ roomRouter.use(requireAuth);
 
 roomRouter.get('/', validate({ query: RoomListQuery }), rooms.list);
 roomRouter.get('/buildings', rooms.buildings);
+// Rooms free for a whole time range; before '/:id' so it is not read as an id.
+roomRouter.get('/available', validate({ query: AvailabilityQuery }), rooms.available);
 roomRouter.get('/:id', validate({ params: IdParams }), rooms.get);
 
 roomRouter.post('/', adminOnly, validate({ body: CreateRoomBody }), rooms.create);

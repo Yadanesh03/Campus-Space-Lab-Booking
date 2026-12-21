@@ -16,15 +16,15 @@ tests pass.
 - [x] **Phase 2 — Rooms**
       Room model, admin CRUD (soft delete), list/detail with filters and pagination. Client
       room list/detail and admin forms. Seed ~10 rooms/labs across 3 buildings + demo users.
-- [ ] **Phase 3 — Core booking, policies, approvals, audit log, notifications**
+- [x] **Phase 3 — Core booking, policies, approvals, audit log, notifications**
       Transactional booking creation (per-room lock), overlap logic, state machine, role
       policies, approvals, cancellation, `bookingEvents` audit log, notifications. Client
       booking form, my bookings, booking detail with history, approvals queue, bell.
       Tests incl. the 20-parallel-request double-booking test.
-- [ ] **Phase 4 — Blackouts**
+- [x] **Phase 4 — Blackouts**
       Model, admin CRUD, preview-then-confirm, cascading cancellations with notifications,
       booking blocked inside blackouts.
-- [ ] **Phase 5 — Availability search**
+- [x] **Phase 5 — Availability search**
       Endpoint + search page; filter tests, partial overlaps, touching ranges, blackouts,
       `explain()` index-usage check.
 - [ ] **Phase 6 — Calendar view & UI polish**

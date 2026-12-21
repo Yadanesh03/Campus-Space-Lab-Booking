@@ -1,3 +1,4 @@
+import { bookingsSeeder } from './bookings';
 import { roomsSeeder } from './rooms';
 import { usersSeeder } from './users';
 
@@ -8,4 +9,4 @@ export interface Seeder {
 }
 
 /** Run in order; later seeders may depend on earlier ones. */
-export const seeders: Seeder[] = [usersSeeder, roomsSeeder];
+export const seeders: Seeder[] = [usersSeeder, roomsSeeder, bookingsSeeder];

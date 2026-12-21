@@ -1,6 +1,7 @@
 import type { Role, UserDto } from '@campusspace/shared';
 import { NavLink, Outlet } from 'react-router';
 import { useCurrentUser, useLogout } from '../../features/auth/hooks';
+import { NotificationBell } from '../../features/notifications/NotificationBell';
 import { Button } from '../ui/Button';
 import { NAV_ITEMS, visibleNavItems } from './navItems';
 
@@ -21,6 +22,7 @@ function UserMenu({ user }: { user: UserDto }) {
   const logout = useLogout();
   return (
     <div className="flex items-center gap-3">
+      <NotificationBell />
       <span className="text-sm text-slate-700">
         {user.name}{' '}
         <span className="ml-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">

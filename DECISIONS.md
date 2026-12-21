@@ -102,7 +102,7 @@ One entry per non-obvious choice: what, why, alternatives considered.
 
 **What:** `DELETE /rooms/:id` sets `isActive=false` and is idempotent (204). `PATCH { isActive: true }` restores the room. Non-admins never see inactive rooms: they're filtered out of lists, and detail returns 404. Admins see them only when they ask for them (`includeInactive=true`); a non-admin passing that flag simply gets active rooms.
 **Why:** Bookings and audit history reference rooms, so hard deletes would orphan them.
-**Open point:** what happens to a deactivated room's future bookings is decided together with bookings.
+**Bookings:** see D27. New bookings on an inactive room are refused; existing ones are left alone.
 
 ## D21. Pagination helper and list query conventions
 
@@ -113,3 +113,85 @@ One entry per non-obvious choice: what, why, alternatives considered.
 
 **What:** The rooms page reads filters and page number from the query string and writes them back on Apply. The filter form edits a local draft, so typing doesn't fire a request per keystroke. The previous page stays on screen while the next loads (`keepPreviousData`).
 **Why:** Filtered views can be bookmarked and shared, and back/forward behave as expected.
+
+## D23. No double bookings: a transaction plus a per-room lock document
+
+**What:** Booking creation runs in `session.withTransaction`. Its first write is `$inc: { lockVersion: 1 }` on the room document. Only after that does it check for overlaps and insert. Two transactions booking the same room both write that one document, so the second hits a write conflict. `withTransaction` retries it once the first has committed; the retry sees the new booking and fails with 409 `BOOKING_CONFLICT`. Overlap is `existing.start < new.end && existing.end > new.start` over PENDING/APPROVED bookings, so touching ranges are fine. The `{ room, status, start, end }` index serves that query.
+**Why:** "Check, then insert" on its own is a race: both requests can see a free slot. The test suite fires 20 parallel requests at one slot and expects exactly one 201 and 19 × 409. With the lock write removed, all 20 succeed.
+**Alternatives:** a unique index on discrete slot documents (one per 15 minutes per room: many writes, awkward for variable lengths). An application-level mutex (breaks with more than one server process). Optimistic retry with a version check (the same idea, done by hand).
+
+## D24. The same lock on the user keeps the daily limit honest
+
+**What:** Inside the same transaction the user's own document also gets a `$inc lockVersion`. That serialises one user's concurrent requests even when they target different rooms, so three parallel 1.5 h requests from a student (limit 2 h) give one 201 and two 403s. `lockVersion` is `select: false` on both models and never leaves the API.
+**Why:** Without it, each request counts the user's existing hours before the others commit, and all of them pass. A test shows exactly that failure when the lock is removed.
+
+## D25. Policy rules are pure functions in `policies/`
+
+**What:** `rolePolicy(role)` returns the limits (STUDENT: 2 h/day, 14 days ahead, labs need approval; FACULTY: 8 h/day, 60 days, auto-approved; ADMIN: no daily or advance limit). Timing, advance-window and daily-limit checks and the status state machine are plain functions, unit-tested without a database. All the limits come from env. Error codes:
+
+- 400 `VALIDATION_ERROR` on `start`/`end`: 15-minute grid, start in the future, end after start, max duration. These are field errors the form shows inline.
+- 403 `ADVANCE_LIMIT_EXCEEDED` and 403 `DAILY_LIMIT_EXCEEDED`: the request is well-formed, but this user isn't allowed to make it.
+- 409 `BOOKING_CONFLICT` and 409 `ROOM_INACTIVE`: they depend on the current state of the data.
+
+A "day" for the daily limit is a campus-time-zone calendar day (Luxon). A booking that crosses midnight counts towards each day for the part that falls on it. PENDING bookings count, because they hold the slot.
+
+## D26. Status changes: one state machine, one transaction each
+
+**What:** PENDING → APPROVED | REJECTED | CANCELLED, APPROVED → CANCELLED; REJECTED and CANCELLED are terminal. Anything else is 409 `INVALID_STATUS_TRANSITION`, and a change to a booking that has already started is 409 `BOOKING_ALREADY_STARTED`. Each change saves the booking, its `bookingEvents` entry and (for approve/reject) the owner's notification in one transaction, so the audit log and notifications can never disagree with the booking. Two admins deciding the same request at once write-conflict, and the loser gets the 409. Rejecting requires a reason; approving and cancelling take an optional one. Owners cancel their own bookings (reason optional, no notification). Admins can cancel anyone's: for someone else's booking a reason is required and the owner gets a `BOOKING_CANCELLED` notification. To any other user, someone else's booking is a 404, as on the detail view.
+**Alternatives:** status history embedded in the booking document (grows without bound and is harder to query across bookings).
+
+## D27. Deactivated rooms refuse new bookings; existing ones stay
+
+**What:** Booking an inactive room is 409 `ROOM_INACTIVE`. Deactivating a room doesn't touch its existing bookings.
+**Why:** Deactivation is a catalogue change (the room is closing or being renovated), and the admin may still honour what's already booked. Cancelling bookings in bulk, with notifications, is what blackouts are for, and they come with a preview-and-confirm step.
+
+## D28. The client works in campus time, whatever the browser's zone
+
+**What:** The booking form picks a date plus start/end times from 15-minute selects, which are interpreted in the campus zone from `GET /bookings/policy` and converted to UTC with Luxon before sending. All booking times are displayed in that zone too. The same endpoint gives the form its hints (daily hours, advance window, whether this room type needs approval), and the client pre-checks only the obvious things (end after start, max duration). Every rule is enforced on the server.
+**Why:** A visitor whose laptop is set to another zone would otherwise book the wrong hour.
+
+## D29. Blackouts target a room or a building, matched at booking time
+
+**What:** A blackout has `scope` ROOM (with `room`) or BUILDING (with `building`), plus `start`, `end` and a reason. Booking creation, inside its transaction and after the room lock, looks for a blackout matching either the room's id or (for BUILDING scope) the room's building, overlapping the requested range. If one exists the response is 409 `ROOM_BLACKED_OUT`, and the message says when and why. Touching ranges are allowed, as with bookings. Blackouts use the same 15-minute grid and "start in the future" rule, with no maximum length.
+**Why:** Matching a building by name when booking, rather than expanding the blackout into one record per room, means a room added to that building later is covered too. Two small indexes (`{ room, start, end }` and `{ scope, building, start, end }`) keep the check cheap.
+
+## D30. Preview, then confirm, in one transaction with room locks
+
+**What:** `POST /blackouts/preview` takes the same body as create and returns the bookings that would be cancelled, without writing anything. `POST /blackouts` then does everything in one transaction:
+
+- bumps `lockVersion` on every room in scope;
+- inserts the blackout;
+- cancels the affected bookings with reason `BLACKOUT`;
+- writes one `bookingEvents` entry per booking (actor = the admin);
+- sends each owner a `BOOKING_CANCELLED_BY_BLACKOUT` notification.
+
+Because a booking transaction bumps the same room field, a booking racing a blackout either commits first and is cancelled by it, or retries afterwards and gets `ROOM_BLACKED_OUT`. A test fires parallel bookings at a room while the blackout is created and checks that no active booking is left inside it. With the room lock removed, that test fails.
+**Trade-off:** confirm cancels whatever overlaps at commit time, which can include a booking made between preview and confirm. The response reports the actual count (`cancelled`) and the UI shows it. Any edit to the form throws the preview away, so the admin always confirms what they last previewed.
+**Alternatives:** have the client send back the previewed booking ids and refuse on mismatch (strict, but an extra round trip for a very rare case).
+
+## D31. Bookings already in progress are not cancelled by a blackout
+
+**What:** Affected bookings are the active ones that overlap and haven't started yet. Bookings already under way are left alone, as the state machine forbids cancelling a started booking (D26).
+**Why:** A meeting already happening can't be undone retroactively, and changing history for it would be misleading. Since blackouts must start in the future, this only affects a booking that is running when the admin confirms and overlaps the blackout's start.
+
+## D32. Blackouts are created and lifted, not edited
+
+**What:** The admin API is list, preview, create and delete ("lift"). There is no update. Lifting reopens the slot but doesn't restore bookings it cancelled.
+**Why:** Changing a blackout's time range would need its own preview/cascade and an "un-cancel" story. Lift-and-recreate covers it with the existing, tested paths. Owners whose bookings were cancelled were already told, and may have booked elsewhere.
+
+## D33. Availability search: exclude busy rooms, then filter the catalogue
+
+**What:** `GET /api/rooms/available?start&end` plus the room-list filters (`type`, `building`, `minCapacity`, `features`, `q`, paging) returns active rooms free for the whole range. It runs three indexed queries:
+
+1. `distinct('room')` over active bookings overlapping the range, using `{ status, start, end }`.
+2. Blackouts overlapping the range, using `{ end, start }`.
+3. The room query with the usual filters plus `_id $nin` (busy rooms and ROOM blackouts) and `building $nin` (BUILDING blackouts), using the room indexes.
+
+Overlap uses the same rule as bookings, so touching ranges count as free, and the catalogue filters are the same code as the room list. Tests run `explain()` on each step and check the expected index is used, not a collection scan.
+**Why:** Campus scale means the busy set is small (rooms × overlapping bookings), so a `$nin` list is cheap and the room query stays a plain, paginated find.
+**Alternatives:** an aggregation with `$lookup` into bookings per room (one round trip, but harder to index and paginate). Precomputed slot documents (fast reads, many writes, awkward with variable lengths and blackouts).
+
+## D34. A search range follows the booking rules
+
+**What:** The searched range must pass the same checks as a booking: 15-minute grid, future start, maximum duration, and the caller's advance window (403 `ADVANCE_LIMIT_EXCEEDED`). The caller's daily hours aren't checked, because they depend on which room the user then picks and what else they book. Results link to the booking form with room, date and times filled in.
+**Why:** Every listed room should be bookable by the person searching. Showing a student rooms they can't book 30 days ahead would only lead to a refusal later.

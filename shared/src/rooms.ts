@@ -70,3 +70,10 @@ export interface RoomResponse {
 export interface BuildingsResponse {
   buildings: string[];
 }
+
+/** Rooms free for the whole of [start, end): no active booking and no blackout. */
+export interface AvailabilityQuery extends Omit<RoomListQuery, 'includeInactive'> {
+  /** ISO 8601 with offset. */
+  start: string;
+  end: string;
+}

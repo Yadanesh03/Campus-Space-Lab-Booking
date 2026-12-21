@@ -68,4 +68,15 @@ export const RoomListQuery = PaginationQuery.extend({
   includeInactive: queryBoolean.optional(),
 });
 
+const instant = (field: string) =>
+  z.iso
+    .datetime({ offset: true, message: `${field} must be an ISO 8601 date-time with a time zone` })
+    .transform((value) => new Date(value));
+
+export const AvailabilityQuery = RoomListQuery.omit({ includeInactive: true }).extend({
+  start: instant('Start'),
+  end: instant('End'),
+});
+
 export type RoomListQueryInput = z.infer<typeof RoomListQuery>;
+export type AvailabilityQueryInput = z.infer<typeof AvailabilityQuery>;

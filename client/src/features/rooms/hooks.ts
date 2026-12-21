@@ -1,4 +1,4 @@
-import type { RoomListQuery, UpdateRoomRequest } from '@campusspace/shared';
+import type { AvailabilityQuery, RoomListQuery, UpdateRoomRequest } from '@campusspace/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { normalizeError } from '../../lib/api';
@@ -10,6 +10,7 @@ export const roomKeys = {
   list: (query: RoomListQuery) => [...roomKeys.lists(), query] as const,
   detail: (id: string) => [...roomKeys.all, 'detail', id] as const,
   buildings: () => [...roomKeys.all, 'buildings'] as const,
+  available: (query: AvailabilityQuery | null) => [...roomKeys.all, 'available', query] as const,
 };
 
 export function useRooms(query: RoomListQuery) {
@@ -17,6 +18,16 @@ export function useRooms(query: RoomListQuery) {
     queryKey: roomKeys.list(query),
     queryFn: () => roomsApi.fetchRooms(query),
     // Keep the current page on screen while the next one loads.
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Free rooms for a time range; idle until there is a complete query. */
+export function useAvailableRooms(query: AvailabilityQuery | null) {
+  return useQuery({
+    queryKey: roomKeys.available(query),
+    queryFn: () => roomsApi.fetchAvailableRooms(query!),
+    enabled: query !== null,
     placeholderData: keepPreviousData,
   });
 }

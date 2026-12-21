@@ -8,6 +8,9 @@ const userSchema = new mongoose.Schema(
     // Excluded from queries by default; login opts in explicitly with select('+passwordHash').
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ALL_ROLES, required: true, default: Roles.STUDENT },
+    // Bumped in each of the user's booking transactions so their per-day limit can't be
+    // exceeded by parallel requests for different rooms.
+    lockVersion: { type: Number, required: true, default: 0, select: false },
   },
   { timestamps: true },
 );

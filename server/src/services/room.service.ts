@@ -54,20 +54,38 @@ export interface RoomViewer {
   isAdmin: boolean;
 }
 
+export type RoomCriteria = Pick<
+  RoomListQueryInput,
+  'type' | 'building' | 'minCapacity' | 'features' | 'q'
+>;
+
+/** The catalogue filters shared by the room list and the availability search. */
+export function roomCriteriaFilter(
+  criteria: RoomCriteria,
+  { includeInactive }: { includeInactive: boolean },
+): QueryFilter<RoomFields> {
+  const filter: QueryFilter<RoomFields> = {};
+  if (!includeInactive) filter.isActive = true;
+  if (criteria.type) filter.type = criteria.type;
+  if (criteria.building) filter.building = criteria.building;
+  if (criteria.minCapacity) filter.capacity = { $gte: criteria.minCapacity };
+  if (criteria.features?.length) filter.features = { $all: criteria.features };
+  if (criteria.q) filter.name = { $regex: escapeRegex(criteria.q), $options: 'i' };
+  return filter;
+}
+
+/** Sort for every room listing. */
+export const ROOM_SORT = { building: 1, name: 1 } as const;
+
 export async function listRooms(
   query: RoomListQueryInput,
   viewer: RoomViewer,
 ): Promise<Paginated<RoomDto>> {
-  const filter: QueryFilter<RoomFields> = {};
   // Deactivated rooms are only ever visible to admins who ask for them.
-  if (!(viewer.isAdmin && query.includeInactive)) filter.isActive = true;
-  if (query.type) filter.type = query.type;
-  if (query.building) filter.building = query.building;
-  if (query.minCapacity) filter.capacity = { $gte: query.minCapacity };
-  if (query.features?.length) filter.features = { $all: query.features };
-  if (query.q) filter.name = { $regex: escapeRegex(query.q), $options: 'i' };
-
-  return paginate(Room, filter, query, { building: 1, name: 1 }, toRoomDto);
+  const filter = roomCriteriaFilter(query, {
+    includeInactive: viewer.isAdmin && query.includeInactive === true,
+  });
+  return paginate(Room, filter, query, { sort: ROOM_SORT }, toRoomDto);
 }
 
 export async function getRoom(id: string, viewer: RoomViewer): Promise<RoomDto> {

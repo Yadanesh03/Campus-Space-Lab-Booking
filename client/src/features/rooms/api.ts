@@ -1,4 +1,5 @@
 import type {
+  AvailabilityQuery,
   BuildingsResponse,
   CreateRoomRequest,
   Paginated,
@@ -31,4 +32,8 @@ export async function updateRoom(id: string, body: UpdateRoomRequest): Promise<R
 
 export async function deactivateRoom(id: string): Promise<void> {
   await api.delete(`/rooms/${id}`);
+}
+
+export async function fetchAvailableRooms(query: AvailabilityQuery): Promise<Paginated<RoomDto>> {
+  return (await api.get<Paginated<RoomDto>>('/rooms/available', { params: query })).data;
 }
